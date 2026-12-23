@@ -4,3 +4,8 @@
 <div>
  To select the version of a Maven release, you can use this regular expression: <pre>\[INFO\] Uploading project information for [^\s]* ([^\s]*)</pre>
 </div>
+<div>
+  ${NAME} is replaced with the value of that environment variable or build parameter, which is matched literally.
+  The name can contain letters, digits, underscores and dots.
+  $NAME without braces is not replaced, because $ stands for the end of a line.
+</div>
