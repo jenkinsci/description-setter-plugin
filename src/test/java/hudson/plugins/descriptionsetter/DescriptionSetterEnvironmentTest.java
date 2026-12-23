@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import hudson.Functions;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
 import hudson.model.StringParameterDefinition;
+import hudson.tasks.BatchFile;
+import hudson.tasks.Shell;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,20 @@ class DescriptionSetterEnvironmentTest {
 
         assertEquals("first second", build.getDescription());
         assertEquals("second", environment.getEnvVars().get(VARIABLE));
+    }
+
+    @Test
+    void veryLongDescriptionDoesNotBreakLaterSteps() throws Exception {
+        CaptureEnvironmentBuilder environment = new CaptureEnvironmentBuilder();
+        project.getBuildersList().add(new DescriptionSetterBuilder(null, "first", false));
+        project.getBuildersList().add(new DescriptionSetterBuilder(null, "x".repeat(200_000), false));
+        project.getBuildersList().add(environment);
+        project.getBuildersList().add(Functions.isWindows() ? new BatchFile("exit 0") : new Shell("true"));
+
+        FreeStyleBuild build = j.buildAndAssertSuccess(project);
+
+        assertEquals(200_000, build.getDescription().length());
+        assertFalse(environment.getEnvVars().containsKey(VARIABLE));
     }
 
     @Issue("JENKINS-32472")
