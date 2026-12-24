@@ -70,7 +70,9 @@ public class DescriptionSetterPublisher extends Recorder implements MatrixAggreg
             throws InterruptedException {
 
         Result result = build.getResult();
-        boolean useUnstable = (regexpForFailed != null || descriptionForFailed != null)
+        // The configuration page saves a regular expression that was left blank as an empty string,
+        // and an empty element in config.xml is read as one.
+        boolean useUnstable = (Util.fixEmpty(regexpForFailed) != null || Util.fixEmpty(descriptionForFailed) != null)
                 && result != null
                 && result.isWorseThan(Result.UNSTABLE);
         return DescriptionSetterHelper.setDescription(
