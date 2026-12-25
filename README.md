@@ -38,6 +38,18 @@ The [Build Name Setter plugin](https://plugins.jenkins.io/build-name-setter/) pr
 You can now use different groups captured by the regular expression (e.g. "foo \\1 bar \\2") by referencing them in the Description field.
 (If you leave the description field empty, the first match group will be used.)
 
+### Using variables
+
+Environment variables and build parameters in the description are replaced with their values, for example `$JOB_NAME` or `${BUILD_NUMBER}`.
+
+In a regular expression, write `${NAME}`. The name can contain letters, digits, `_` and `.`.
+The value is matched literally: if `VERSION` is `1.0`, then
+
+    Released ${VERSION} to (.*)
+
+finds `Released 1.0 to production`, but not `Released 1x0 to production`.
+`$NAME` without braces is not replaced in a regular expression, because `$` stands for the end of a line.
+
 ## Changelog
 
 Release notes are recorded in [GitHub](https://github.com/jenkinsci/description-setter-plugin/releases).

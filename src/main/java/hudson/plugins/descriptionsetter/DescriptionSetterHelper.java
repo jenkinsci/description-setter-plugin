@@ -1,5 +1,6 @@
 package hudson.plugins.descriptionsetter;
 
+import hudson.EnvVars;
 import hudson.model.AbstractBuild;
 import hudson.model.BuildListener;
 import java.io.BufferedReader;
@@ -8,6 +9,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import jenkins.model.Jenkins;
 
 /**
@@ -18,6 +20,8 @@ import jenkins.model.Jenkins;
 public class DescriptionSetterHelper {
 
     private static final String LOG_PREFIX = "[description-setter]";
+
+    private static final Pattern ESCAPED_CHARACTER_OR_VARIABLE = Pattern.compile("\\\\.|\\$\\{([A-Za-z0-9_.]+)\\}");
 
     /**
      * Sets the description on the given build based on the specified regular
@@ -56,13 +60,13 @@ public class DescriptionSetterHelper {
         try {
             String result = null;
 
-            Matcher matcher = parseLog(build, regexp);
+            Matcher matcher = parseLog(build, expandVariables(regexp, build, listener));
             if (matcher != null) {
                 result = getExpandedDescription(matcher, description);
                 result = build.getEnvironment(listener).expand(result);
             } else {
                 if (regexp == null && description != null) {
-                    result = description;
+                    result = build.getEnvironment(listener).expand(description);
                 }
             }
 
@@ -125,6 +129,35 @@ public class DescriptionSetterHelper {
             result = result.replace("\\" + i, matcher.group(i) == null ? "" : matcher.group(i));
         }
         return result;
+    }
+
+    /**
+     * Replaces ${NAME} in a regular expression with the value of that variable, taken literally
+     * and as a group, so that a quantifier after it applies to the whole value.
+     * On its own, ${NAME} is a syntax error, so an expression that is already valid is never changed.
+     */
+    private static String expandVariables(String regexp, AbstractBuild<?, ?> build, BuildListener listener)
+            throws IOException, InterruptedException {
+        if (regexp == null || isValid(regexp)) {
+            return regexp;
+        }
+        EnvVars variables = build.getEnvironment(listener);
+        String expanded = ESCAPED_CHARACTER_OR_VARIABLE.matcher(regexp).replaceAll(match -> {
+            String name = match.group(1);
+            String value = name == null ? null : variables.get(name);
+            return Matcher.quoteReplacement(value == null ? match.group() : "(?:" + Pattern.quote(value) + ")");
+        });
+        // The error message for an invalid expression shows it as it is configured, without any values.
+        return isValid(expanded) ? expanded : regexp;
+    }
+
+    private static boolean isValid(String regexp) {
+        try {
+            Pattern.compile(regexp);
+            return true;
+        } catch (PatternSyntaxException e) {
+            return false;
+        }
     }
 
     private static String urlify(String text) {

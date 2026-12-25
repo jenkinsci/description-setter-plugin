@@ -4,6 +4,7 @@
 	<li>If a regular expression is configured, every instance of \n will be replaced with the n-th group of the regular expression match.</li>
 	<li>For example:  Version:\1 Branch:\2</li>
 	<li>If the description is empty, the first group selected by the regular expression will be used as description.</li>
-	<li>If no regular expression is configured, the description is taken verbatim.</li>
+	<li>If no regular expression is configured, this text is always set.</li>
+	<li>Environment variables and build parameters, such as $JOB_NAME or ${BUILD_NUMBER}, are replaced with their values. Write &#36;&#36; for a dollar sign.</li>
 	</ul>
 </div>
