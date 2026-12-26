@@ -4,10 +4,10 @@ This plugin sets the description for each build, based on a [regular expression]
 To use the plugin, you must enable it in the Post Build actions of your freestyle or matrix job configuration.
 
 Once enabled, you will notice that it asks for a [regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html).
-This [regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html) is used to scan the build log file, line by line (multi lines are notsupported).
+This [regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html) is used to scan the build log file, line by line (an expression cannot span several lines).
 It will take the first line that matches the [regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html).
-The description is  set for that particular build from the first [capturing group](https://docs.oracle.com/javase/tutorial/essential/regex/groups.html) of the regular expression.
-The  [regular expression](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html) must specify at least one capturing group by putting the part you want to select between parentheses.
+The description is set for that particular build from the first [capturing group](https://docs.oracle.com/javase/tutorial/essential/regex/groups.html) of the regular expression.
+Put the part you want to select between parentheses. Without a capturing group, the whole match is used.
 
 You can thus use this to have your build script echo out some particular information such as the modifying authors from SCM, or the datestamp, or the published version number, or....
 
@@ -31,7 +31,7 @@ So the following regular expression would select the version:
 
      .*\[INFO\] Uploading project information for [^\s]* ([^\s]*)
 
-The [Build Name Setter plugin](https://plugins.jenkins.io/build-name-setter/) provides similiar functionality for the display name, instead of description.
+The [Build Name Setter plugin](https://plugins.jenkins.io/build-name-setter/) provides similar functionality for the display name, instead of description.
 
 ### Using multiple capture groups
 

@@ -1,68 +1,92 @@
 package hudson.plugins.descriptionsetter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
 import hudson.markup.RawHtmlMarkupFormatter;
 import hudson.model.FreeStyleBuild;
 import hudson.model.FreeStyleProject;
 import hudson.model.Result;
-import jenkins.model.Jenkins;
-import org.jvnet.hudson.test.HudsonTestCase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
-public class DescriptionSetterPublisherTest extends HudsonTestCase {
+@WithJenkins
+class DescriptionSetterPublisherTest {
 
-    public void testSuccessDefaultDescription() throws Exception {
+    private JenkinsRule j;
+
+    @BeforeEach
+    void setUp(JenkinsRule rule) {
+        j = rule;
+    }
+
+    @Test
+    void successDefaultDescription() throws Exception {
         assertEquals("one", getDescription("text one", Result.SUCCESS, "text (.*)", null, null, null));
     }
 
-    public void testSuccessConfiguredDescription() throws Exception {
+    @Test
+    void successConfiguredDescription() throws Exception {
         assertEquals(
                 "description one",
                 getDescription("text one", Result.SUCCESS, "text (.*)", null, "description \\1", null));
     }
 
-    public void testSuccessConfiguredDescription2() throws Exception {
+    @Test
+    void successConfiguredDescription2() throws Exception {
         assertEquals(
                 "description one two",
                 getDescription(
                         "text one two", Result.SUCCESS, "text (\\w+) (\\w+)", null, "description \\1 \\2", null));
     }
 
-    public void testFailureWithNoFailureRegex() throws Exception {
+    @Test
+    void failureWithNoFailureRegex() throws Exception {
         assertEquals("one", getDescription("text one", Result.FAILURE, "text (.*)", null, null, null));
     }
 
-    public void testFailureWithFailureRegexAndDefaultDescrption() throws Exception {
+    @Test
+    void failureWithFailureRegexAndDefaultDescription() throws Exception {
         assertEquals("text", getDescription("text one", Result.FAILURE, "text (.*)", "(.*) one", null, null));
     }
 
-    public void testFailureWithFailureRegexAndConfiguredDescription() throws Exception {
+    @Test
+    void failureWithFailureRegexAndConfiguredDescription() throws Exception {
         assertEquals(
                 "description text",
                 getDescription("text one", Result.FAILURE, "text (.*)", "(.*) one", null, "description \\1"));
     }
 
-    public void testSuccessWithFixedDescription() throws Exception {
+    @Test
+    void successWithFixedDescription() throws Exception {
         assertEquals(
                 "description success",
                 getDescription("xxx", Result.SUCCESS, null, null, "description success", "description failure"));
     }
 
-    public void testFailureWithFixedDescription() throws Exception {
+    @Test
+    void failureWithFixedDescription() throws Exception {
         assertEquals(
                 "description failure",
                 getDescription("xxx", Result.FAILURE, null, null, "description success", "description failure"));
     }
 
-    public void testSuccessNoMatch() throws Exception {
-        assertEquals(null, getDescription("xxx", Result.SUCCESS, "regex", null, "description success", null));
+    @Test
+    void successNoMatch() throws Exception {
+        assertNull(getDescription("xxx", Result.SUCCESS, "regex", null, "description success", null));
     }
 
-    public void testURL() throws Exception {
+    @Test
+    void url() throws Exception {
         assertEquals(
                 "<a href=\"http://foo/bar\">http://foo/bar</a>",
                 getDescription("url:http://foo/bar", Result.SUCCESS, "url:(.*)", null, null, null));
     }
 
-    public void testNullMatch1() throws Exception {
+    @Test
+    void nullMatch1() throws Exception {
         assertEquals(
                 "Match=(MatchOne) MatchTwo",
                 getDescription(
@@ -74,28 +98,31 @@ public class DescriptionSetterPublisherTest extends HudsonTestCase {
                         null));
     }
 
-    public void testNullMatch2() throws Exception {
+    @Test
+    void nullMatch2() throws Exception {
         assertEquals(
                 "Match=(MatchOne)",
                 getDescription(
                         "Prefix: MatchOne", Result.SUCCESS, "^Prefix: (\\S+)( .*)?$", null, "Match=(\\1)\\2", null));
     }
 
-    public void testAppendDescriptionInPublisher() throws Exception {
-        FreeStyleProject project = createFreeStyleProject();
+    @Test
+    void appendDescriptionInPublisher() throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject();
         project.getBuildersList().add(new DescriptionSetterBuilder("", "test1", false));
         project.getPublishersList().add(new DescriptionSetterPublisher("", "", "test2", "", false, true));
         FreeStyleBuild build = project.scheduleBuild2(0).get();
         assertEquals("test1 test2", build.getDescription());
 
         /* Use the safe HTML markup formatter */
-        Jenkins.get().setMarkupFormatter(new RawHtmlMarkupFormatter(false));
+        j.jenkins.setMarkupFormatter(new RawHtmlMarkupFormatter(false));
         FreeStyleBuild buildWithFormatter = project.scheduleBuild2(0).get();
         assertEquals("test1<br>test2", buildWithFormatter.getDescription());
     }
 
-    public void testRewriteDescriptionInPublisher() throws Exception {
-        FreeStyleProject project = createFreeStyleProject();
+    @Test
+    void rewriteDescriptionInPublisher() throws Exception {
+        FreeStyleProject project = j.createFreeStyleProject();
         project.getBuildersList().add(new DescriptionSetterBuilder("", "test1", false));
         project.getPublishersList().add(new DescriptionSetterPublisher("", "", "test2", "", false, false));
         FreeStyleBuild build = project.scheduleBuild2(0).get();
@@ -111,7 +138,7 @@ public class DescriptionSetterPublisherTest extends HudsonTestCase {
             String descriptionForFailed,
             boolean appendMode)
             throws Exception {
-        FreeStyleProject project = createFreeStyleProject();
+        FreeStyleProject project = j.createFreeStyleProject();
         project.getBuildersList().add(new TestBuilder(text, result));
         project.getPublishersList()
                 .add(new DescriptionSetterPublisher(
